@@ -3,11 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Rewardly Admin Portal</title>
+    <title>Rewardly — Login</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
             display: flex;
@@ -15,147 +16,355 @@
             justify-content: center;
             padding: 20px;
         }
-        .login-container {
-            background: white;
+
+        .card {
+            background: #fff;
             border-radius: 20px;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 25px 60px rgba(0,0,0,.3);
             width: 100%;
-            max-width: 400px;
-            padding: 40px;
+            max-width: 420px;
+            overflow: hidden;
         }
-        .login-header { text-align: center; margin-bottom: 30px; }
-        .login-header h1 { font-size: 2em; color: #333; margin-bottom: 10px; }
-        .login-header p { color: #666; font-size: 1em; }
-        .form-group { margin-bottom: 20px; }
-        .form-group label { display: block; margin-bottom: 8px; color: #555; font-weight: 500; }
-        .form-group input {
+
+        /* ── Header ── */
+        .card-header {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 32px 40px 24px;
+            text-align: center;
+            color: #fff;
+        }
+        .card-header .logo { font-size: 2.6rem; margin-bottom: 6px; }
+        .card-header h1   { font-size: 1.5rem; font-weight: 700; }
+        .card-header p    { font-size: .88rem; opacity: .8; margin-top: 4px; }
+
+        /* ── Tabs ── */
+        .tab-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .tab-btn {
+            padding: 14px;
+            border: none;
+            background: none;
+            font-size: .9rem;
+            font-weight: 600;
+            color: #9ca3af;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all .2s;
+        }
+        .tab-btn.active  { color: #667eea; border-bottom-color: #667eea; }
+        .tab-btn:hover:not(.active) { background: #f9fafb; color: #374151; }
+
+        /* ── Form body ── */
+        .card-body { padding: 28px 32px 32px; }
+
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block;
+            font-size: .82rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+        .form-group input,
+        .form-group select {
             width: 100%;
-            padding: 12px 15px;
-            border: 2px solid #e9ecef;
+            padding: 10px 14px;
+            border: 2px solid #e5e7eb;
             border-radius: 8px;
-            font-size: 14px;
-            transition: border-color 0.3s;
+            font-size: .9rem;
+            transition: border-color .2s;
+            outline: none;
         }
-        .form-group input:focus { outline: none; border-color: #667eea; }
+        .form-group input:focus,
+        .form-group select:focus { border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,.1); }
+
+        .password-wrap { position: relative; }
+        .password-wrap input { padding-right: 42px; }
+        .toggle-pw {
+            position: absolute; right: 12px; top: 50%;
+            transform: translateY(-50%);
+            background: none; border: none; cursor: pointer;
+            font-size: .95rem; color: #9ca3af; padding: 4px;
+        }
+
+        .role-badge {
+            display: inline-block;
+            font-size: .72rem; font-weight: 700;
+            padding: 2px 8px; border-radius: 8px;
+            margin-left: 6px;
+        }
+        .role-admin    { background: #ede9fe; color: #5b21b6; }
+        .role-operator { background: #dbeafe; color: #1d4ed8; }
+        .role-viewer   { background: #f0fdf4; color: #15803d; }
+
         .btn {
             width: 100%;
-            padding: 12px 30px;
+            padding: 11px;
             border: none;
             border-radius: 8px;
-            font-size: 14px;
-            font-weight: 600;
+            font-size: .95rem;
+            font-weight: 700;
             cursor: pointer;
-            transition: all 0.3s;
+            transition: all .2s;
+            margin-top: 6px;
         }
-        .btn-primary { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; }
-        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4); }
-        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-        .alert { padding: 12px 15px; border-radius: 8px; margin-bottom: 20px; display: none; }
-        .alert.show { display: block; }
-        .alert-error { background: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
-        .alert-success { background: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
-        .loading {
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: #fff;
+        }
+        .btn-primary:hover   { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(102,126,234,.4); }
+        .btn-primary:active  { transform: translateY(0); }
+        .btn-primary:disabled{ opacity: .6; cursor: not-allowed; transform: none; }
+
+        .alert {
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: .85rem;
+            margin-bottom: 16px;
+            display: none;
+        }
+        .alert.show    { display: flex; align-items: flex-start; gap: 8px; }
+        .alert-error   { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .alert-success { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+
+        .spinner {
             display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid #f3f3f3;
-            border-top: 2px solid #667eea;
+            width: 15px; height: 15px;
+            border: 2px solid rgba(255,255,255,.4);
+            border-top-color: #fff;
             border-radius: 50%;
-            animation: spin 1s linear infinite;
-            margin-left: 10px;
+            animation: spin .6s linear infinite;
             vertical-align: middle;
+            margin-right: 6px;
         }
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-        .icon { font-size: 3em; margin-bottom: 10px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .password-rules {
+            background: #f9fafb;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: .78rem;
+            color: #6b7280;
+            margin-bottom: 16px;
+        }
+        .password-rules li { margin-left: 14px; margin-top: 3px; }
+
+        .footer-note {
+            text-align: center;
+            font-size: .78rem;
+            color: #9ca3af;
+            margin-top: 20px;
+        }
     </style>
 </head>
 <body>
-    <div class="login-container">
-        <div class="login-header">
-            <div class="icon">🎁</div>
-            <h1>Rewardly</h1>
-            <p>Admin Portal Login</p>
-        </div>
 
-        <div id="alert" class="alert"></div>
-
-        <form id="loginForm" onsubmit="handleLogin(event)">
-            <div class="form-group">
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username" placeholder="Enter your username" required>
-            </div>
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" placeholder="Enter your password" required>
-            </div>
-            <button type="submit" class="btn btn-primary" id="loginBtn">Sign In</button>
-        </form>
+<div class="card">
+    <div class="card-header">
+        <div class="logo">🎁</div>
+        <h1>Rewardly</h1>
+        <p>Internal Reward Platform</p>
     </div>
 
-    <script>
-        const API_BASE_URL = 'http://localhost:8080/api/auth';
+    <div class="tab-bar">
+        <button class="tab-btn active" id="tabSignIn" onclick="switchTab('signin')">Sign In</button>
+        <button class="tab-btn"        id="tabRegister" onclick="switchTab('register')">Create Account</button>
+    </div>
 
-        window.addEventListener('load', () => {
-            const token = localStorage.getItem('jwt_token');
-            if (token) validateAndRedirect(token);
+    <div class="card-body">
+
+        <!-- ── Sign In ── -->
+        <div class="tab-panel active" id="panelSignin">
+            <div class="alert" id="signinAlert"></div>
+            <form onsubmit="handleLogin(event)">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="loginUsername" placeholder="Enter your username" autocomplete="username" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="password-wrap">
+                        <input type="password" id="loginPassword" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button type="button" class="toggle-pw" onclick="togglePw('loginPassword', this)">👁</button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="loginBtn">Sign In</button>
+            </form>
+            <div class="footer-note">Default: <code>admin</code> / <code>Admin@123</code></div>
+        </div>
+
+        <!-- ── Create Account ── -->
+        <div class="tab-panel" id="panelRegister">
+            <div class="alert" id="registerAlert"></div>
+            <form onsubmit="handleRegister(event)">
+                <div class="form-group">
+                    <label>Username *</label>
+                    <input type="text" id="regUsername" placeholder="min 3 characters" minlength="3" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="regEmail" placeholder="user@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="regPassword" placeholder="min 6 characters" minlength="6" required>
+                        <button type="button" class="toggle-pw" onclick="togglePw('regPassword', this)">👁</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password *</label>
+                    <div class="password-wrap">
+                        <input type="password" id="regConfirm" placeholder="repeat password" required>
+                        <button type="button" class="toggle-pw" onclick="togglePw('regConfirm', this)">👁</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Role</label>
+                    <select id="regRole">
+                        <option value="ADMIN">ADMIN — full access</option>
+                        <option value="OPERATOR">OPERATOR — issue / redeem points</option>
+                        <option value="VIEWER">VIEWER — read only</option>
+                    </select>
+                </div>
+                <div class="password-rules">
+                    <strong>Password rules:</strong>
+                    <ul>
+                        <li>At least 6 characters</li>
+                        <li>Both passwords must match</li>
+                    </ul>
+                </div>
+                <button type="submit" class="btn btn-primary" id="registerBtn">Create Account</button>
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const AUTH_API = 'http://localhost:8080/api/auth';
+
+    // ── Tab switching ────────────────────────────────────────────────────────
+    function switchTab(tab) {
+        document.querySelectorAll('.tab-panel').forEach(function(p) { p.classList.remove('active'); });
+        document.querySelectorAll('.tab-btn').forEach(function(b)   { b.classList.remove('active'); });
+        document.getElementById('panel' + (tab === 'signin' ? 'Signin' : 'Register')).classList.add('active');
+        document.getElementById('tab'   + (tab === 'signin' ? 'SignIn' : 'Register')).classList.add('active');
+    }
+
+    // ── Show/hide password ────────────────────────────────────────────────────
+    function togglePw(inputId, btn) {
+        var input = document.getElementById(inputId);
+        input.type = input.type === 'password' ? 'text' : 'password';
+        btn.textContent = input.type === 'password' ? '👁' : '🙈';
+    }
+
+    // ── Alert helpers ─────────────────────────────────────────────────────────
+    function showAlert(id, type, msg) {
+        var el = document.getElementById(id);
+        el.textContent = msg;
+        el.className = 'alert alert-' + type + ' show';
+    }
+    function clearAlert(id) { document.getElementById(id).className = 'alert'; }
+
+    // ── Auto-redirect if already logged in ───────────────────────────────────
+    window.addEventListener('load', function() {
+        var token = localStorage.getItem('jwt_token');
+        if (!token) return;
+        fetch(AUTH_API + '/validate', { headers: { 'Authorization': 'Bearer ' + token } })
+            .then(function(r) { if (r.ok) window.location.href = 'index.html'; })
+            .catch(function() {});
+    });
+
+    // ── Login ─────────────────────────────────────────────────────────────────
+    function handleLogin(event) {
+        event.preventDefault();
+        clearAlert('signinAlert');
+        var btn      = document.getElementById('loginBtn');
+        var username = document.getElementById('loginUsername').value.trim();
+        var password = document.getElementById('loginPassword').value;
+
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Signing in…';
+
+        fetch(AUTH_API + '/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, password: password })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.success) {
+                localStorage.setItem('jwt_token', d.data.token);
+                localStorage.setItem('username', d.data.username);
+                localStorage.setItem('role', d.data.role);
+                showAlert('signinAlert', 'success', '✅ Welcome, ' + d.data.username + '! (' + d.data.role + ')');
+                setTimeout(function() { window.location.href = 'index.html'; }, 800);
+            } else {
+                showAlert('signinAlert', 'error', d.message || 'Invalid credentials');
+                btn.disabled = false;
+                btn.textContent = 'Sign In';
+            }
+        })
+        .catch(function() {
+            showAlert('signinAlert', 'error', 'Cannot reach backend on http://localhost:8080. Is it running?');
+            btn.disabled = false;
+            btn.textContent = 'Sign In';
         });
+    }
 
-        function showAlert(message, type) {
-            const alert = document.getElementById('alert');
-            alert.textContent = message;
-            alert.className = `alert alert-${type} show`;
-            setTimeout(() => alert.classList.remove('show'), 5000);
+    // ── Register ──────────────────────────────────────────────────────────────
+    function handleRegister(event) {
+        event.preventDefault();
+        clearAlert('registerAlert');
+        var username = document.getElementById('regUsername').value.trim();
+        var email    = document.getElementById('regEmail').value.trim();
+        var password = document.getElementById('regPassword').value;
+        var confirm  = document.getElementById('regConfirm').value;
+        var role     = document.getElementById('regRole').value;
+
+        if (password !== confirm) {
+            showAlert('registerAlert', 'error', 'Passwords do not match.');
+            return;
         }
 
-        async function validateAndRedirect(token) {
-            try {
-                const response = await fetch(`${API_BASE_URL}/validate`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
-                if (response.ok) {
-                    window.location.href = 'index.html';
-                } else {
-                    localStorage.removeItem('jwt_token');
-                }
-            } catch (error) {
-                localStorage.removeItem('jwt_token');
+        var btn = document.getElementById('registerBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span>Creating account…';
+
+        fetch(AUTH_API + '/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username: username, email: email || null, password: password, role: role })
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+            if (d.success) {
+                showAlert('registerAlert', 'success',
+                    '✅ Account "' + username + '" created with role ' + role + '. You can now sign in.');
+                document.getElementById('regUsername').value = '';
+                document.getElementById('regEmail').value    = '';
+                document.getElementById('regPassword').value = '';
+                document.getElementById('regConfirm').value  = '';
+                setTimeout(function() { switchTab('signin'); }, 1500);
+            } else {
+                showAlert('registerAlert', 'error', d.message || 'Registration failed');
             }
-        }
-
-        async function handleLogin(event) {
-            event.preventDefault();
-            const loginBtn = document.getElementById('loginBtn');
-            const username = document.getElementById('username').value;
-            const password = document.getElementById('password').value;
-
-            loginBtn.disabled = true;
-            loginBtn.innerHTML = 'Signing In<span class="loading"></span>';
-
-            try {
-                const response = await fetch(`${API_BASE_URL}/login`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
-                });
-
-                const data = await response.json();
-
-                if (response.ok && data.success) {
-                    localStorage.setItem('jwt_token', data.data.token);
-                    localStorage.setItem('username', data.data.username);
-                    showAlert('Login successful! Redirecting...', 'success');
-                    setTimeout(() => { window.location.href = 'index.html'; }, 1000);
-                } else {
-                    showAlert(data.message || 'Invalid credentials', 'error');
-                    loginBtn.disabled = false;
-                    loginBtn.textContent = 'Sign In';
-                }
-            } catch (error) {
-                showAlert('Connection error. Is the backend running on http://localhost:8080?', 'error');
-                loginBtn.disabled = false;
-                loginBtn.textContent = 'Sign In';
-            }
-        }
-    </script>
+            btn.disabled = false;
+            btn.textContent = 'Create Account';
+        })
+        .catch(function() {
+            showAlert('registerAlert', 'error', 'Cannot reach backend. Is it running?');
+            btn.disabled = false;
+            btn.textContent = 'Create Account';
+        });
+    }
+</script>
 </body>
 </html>
