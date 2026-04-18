@@ -32,6 +32,9 @@ Thumbs.db
 
 # Secrets
 application-local.properties
+
+# H2 file database
+backend/data/
 apikey-xoxo-detail
 *.secret
 *.credentials
