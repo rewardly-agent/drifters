@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rewardly - Reward Platform</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🎁 Rewardly</h1>
+        <div class="header-right">
+            <span id="userInfo" class="user-info"></span>
+            <button onclick="logout()" class="btn btn-secondary">Logout</button>
+        </div>
+    </header>
+
+    <div class="status-bar">
+        <div class="status">
+            <span class="status-indicator" id="statusIndicator"></span>
+            <span id="statusText">Checking connection...</span>
+        </div>
+    </div>
+
+    <nav class="tabs">
+        <button class="tab-btn active" onclick="showTab('catalog', event)">Voucher Catalog</button>
+        <button class="tab-btn" onclick="showTab('balance', event)">Check Balance</button>
+        <button class="tab-btn" onclick="showTab('redeem', event)">Redeem Voucher</button>
+        <button class="tab-btn" onclick="showTab('points', event)">Manage Points</button>
+        <button class="tab-btn" onclick="showTab('transactions', event)">Transactions</button>
+    </nav>
+
+    <main>
+        <div id="catalog" class="tab-content active">
+            <h2>Voucher Catalog</h2>
+            <button onclick="fetchVoucherCatalog()" class="btn btn-primary">Load Catalog</button>
+            <div id="catalogResult" class="result-box"></div>
+        </div>
+
+        <div id="balance" class="tab-content">
+            <h2>Check User Balance</h2>
+            <form onsubmit="fetchUserBalance(event)">
+                <div class="form-group">
+                    <label>User ID:</label>
+                    <input type="text" id="balanceUserId" placeholder="Enter user ID" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Check Balance</button>
+            </form>
+            <div id="balanceResult" class="result-box"></div>
+        </div>
+
+        <div id="redeem" class="tab-content">
+            <h2>Redeem Voucher</h2>
+            <form onsubmit="redeemVoucher(event)">
+                <div class="form-group">
+                    <label>Product ID:</label>
+                    <input type="text" id="productId" placeholder="e.g., 55395" required>
+                </div>
+                <div class="form-group">
+                    <label>Value:</label>
+                    <input type="number" id="voucherValue" placeholder="e.g., 100" required>
+                </div>
+                <div class="form-group">
+                    <label>Currency:</label>
+                    <input type="text" id="currency" placeholder="e.g., USD" value="USD" required>
+                </div>
+                <div class="form-group">
+                    <label>User Email:</label>
+                    <input type="email" id="userEmail" placeholder="user@example.com" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Redeem Voucher</button>
+            </form>
+            <div id="redeemResult" class="result-box"></div>
+        </div>
+
+        <div id="points" class="tab-content">
+            <h2>Manage Points</h2>
+
+            <h3>Issue Points</h3>
+            <form onsubmit="issuePoints(event)">
+                <div class="form-group">
+                    <label>User ID:</label>
+                    <input type="text" id="issueUserId" placeholder="Enter user ID" required>
+                </div>
+                <div class="form-group">
+                    <label>Points:</label>
+                    <input type="number" id="issuePoints" placeholder="e.g., 100" required>
+                </div>
+                <div class="form-group">
+                    <label>Description:</label>
+                    <input type="text" id="issueDescription" placeholder="e.g., Welcome bonus" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Issue Points</button>
+            </form>
+            <div id="issueResult" class="result-box"></div>
+
+            <hr style="margin: 30px 0;">
+
+            <h3>Deduct Points</h3>
+            <form onsubmit="deductPoints(event)">
+                <div class="form-group">
+                    <label>User ID:</label>
+                    <input type="text" id="deductUserId" placeholder="Enter user ID" required>
+                </div>
+                <div class="form-group">
+                    <label>Points:</label>
+                    <input type="number" id="deductPointsInput" placeholder="e.g., 50" required>
+                </div>
+                <div class="form-group">
+                    <label>Voucher Code:</label>
+                    <input type="text" id="voucherCode" placeholder="Enter voucher code" required>
+                </div>
+                <div class="form-group">
+                    <label>Email (optional):</label>
+                    <input type="email" id="deductEmail" placeholder="user@example.com">
+                </div>
+                <button type="submit" class="btn btn-primary">Deduct Points</button>
+            </form>
+            <div id="deductResult" class="result-box"></div>
+        </div>
+
+        <div id="transactions" class="tab-content">
+            <h2>Transaction History</h2>
+            <form onsubmit="fetchTransactions(event)">
+                <div class="form-group">
+                    <label>User ID:</label>
+                    <input type="text" id="transactionUserId" placeholder="Enter user ID" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Fetch Transactions</button>
+            </form>
+            <div id="transactionResult" class="result-box"></div>
+        </div>
+    </main>
+
+    <footer>
+        <p>&copy; 2024 Rewardly - Xoxoday Integration Platform</p>
+    </footer>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
