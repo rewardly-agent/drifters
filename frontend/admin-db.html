@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rewardly — Database Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f2f5;
+    color: #1a1a2e;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 8px rgba(0,0,0,.2);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header h1  { font-size: 1.2rem; font-weight: 700; }
+  .badge-db   { background: rgba(255,255,255,.25); font-size: .7rem;
+                padding: 2px 8px; border-radius: 10px; letter-spacing: .5px; }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .user-pill  { background: rgba(255,255,255,.15); padding: 4px 14px;
+                border-radius: 20px; font-size: .85rem; }
+  .btn-logout { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.4);
+                color: #fff; padding: 5px 14px; border-radius: 6px;
+                cursor: pointer; font-size: .85rem; }
+  .btn-logout:hover { background: rgba(255,255,255,.35); }
+  .back-link  { color: rgba(255,255,255,.8); text-decoration: none; font-size: .85rem; }
+  .back-link:hover { color: #fff; }
+
+  /* ── Layout ── */
+  .layout { display: flex; flex: 1; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    width: 220px; background: #fff;
+    border-right: 1px solid #e8e8e8;
+    padding: 20px 0; flex-shrink: 0;
+    position: sticky; top: 60px; height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-section { padding: 8px 16px; font-size: .7rem; font-weight: 700;
+                     color: #9ca3af; text-transform: uppercase; letter-spacing: 1px; margin-top: 8px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; cursor: pointer; font-size: .9rem;
+    color: #4b5563; border-left: 3px solid transparent;
+    transition: all .15s;
+  }
+  .nav-item:hover  { background: #f3f4f6; color: #667eea; }
+  .nav-item.active { background: #eef2ff; color: #667eea;
+                     border-left-color: #667eea; font-weight: 600; }
+  .nav-icon { font-size: 1.1rem; width: 20px; text-align: center; }
+  .nav-count { margin-left: auto; background: #667eea; color: #fff;
+               font-size: .7rem; padding: 1px 7px; border-radius: 10px; }
+
+  /* ── Main content ── */
+  .main { flex: 1; padding: 24px; overflow-y: auto; }
+
+  /* ── Section ── */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── Page title ── */
+  .page-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 4px; }
+  .page-sub   { color: #6b7280; font-size: .9rem; margin-bottom: 20px; }
+
+  /* ── Stats grid ── */
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 16px; margin-bottom: 28px; }
+  .stat-card  { background: #fff; border-radius: 12px; padding: 20px;
+                box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .stat-label { font-size: .78rem; color: #9ca3af; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .stat-value { font-size: 2rem; font-weight: 700; color: #1a1a2e; }
+  .stat-card.purple .stat-value { color: #667eea; }
+  .stat-card.green  .stat-value { color: #10b981; }
+  .stat-card.orange .stat-value { color: #f59e0b; }
+  .stat-card.red    .stat-value { color: #ef4444; }
+  .stat-card.blue   .stat-value { color: #3b82f6; }
+
+  /* ── Card ── */
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.07); margin-bottom: 20px; overflow: hidden; }
+  .card-header { padding: 16px 20px; border-bottom: 1px solid #f0f0f0;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .card-title  { font-size: 1rem; font-weight: 600; }
+  .card-body   { padding: 0; }
+
+  /* ── Toolbar ── */
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+             background: #fafafa; border-bottom: 1px solid #f0f0f0; flex-wrap: wrap; }
+  .toolbar input, .toolbar select {
+    padding: 7px 12px; border: 1px solid #d1d5db; border-radius: 6px;
+    font-size: .85rem; outline: none; background: #fff;
+  }
+  .toolbar input:focus, .toolbar select:focus { border-color: #667eea; }
+
+  /* ── Buttons ── */
+  .btn { padding: 7px 16px; border-radius: 6px; border: none; cursor: pointer;
+         font-size: .85rem; font-weight: 500; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: #667eea; color: #fff; }
+  .btn-success { background: #10b981; color: #fff; }
+  .btn-danger  { background: #ef4444; color: #fff; }
+  .btn-ghost   { background: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+  .btn-sm      { padding: 4px 10px; font-size: .78rem; }
+  .btn-icon    { padding: 5px 8px; background: none; border: 1px solid #e5e7eb;
+                 border-radius: 6px; cursor: pointer; font-size: .85rem; }
+  .btn-icon:hover { background: #f3f4f6; }
+
+  /* ── Table ── */
+  .tbl-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { background: #f9fafb; padding: 10px 14px; text-align: left;
+       font-weight: 600; color: #6b7280; font-size: .78rem;
+       text-transform: uppercase; letter-spacing: .4px;
+       border-bottom: 1px solid #e5e7eb; white-space: nowrap; }
+  td { padding: 11px 14px; border-bottom: 1px solid #f3f4f6; color: #374151;
+       vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #fafbff; }
+  .no-data { text-align: center; padding: 40px; color: #9ca3af; }
+
+  /* ── Badges ── */
+  .badge { display: inline-block; padding: 2px 9px; border-radius: 10px;
+           font-size: .75rem; font-weight: 600; }
+  .badge-issue    { background: #d1fae5; color: #065f46; }
+  .badge-deduct   { background: #fef3c7; color: #92400e; }
+  .badge-redeem   { background: #ede9fe; color: #5b21b6; }
+  .badge-active   { background: #d1fae5; color: #065f46; }
+  .badge-inactive { background: #fee2e2; color: #991b1b; }
+  .badge-completed{ background: #d1fae5; color: #065f46; }
+  .badge-pending  { background: #fef3c7; color: #92400e; }
+  .badge-failed   { background: #fee2e2; color: #991b1b; }
+
+  /* ── Slide panel (add form) ── */
+  .panel-overlay { display: none; position: fixed; inset: 0;
+                   background: rgba(0,0,0,.35); z-index: 200; }
+  .panel-overlay.open { display: flex; align-items: flex-start; justify-content: flex-end; }
+  .panel { background: #fff; width: 420px; height: 100vh; overflow-y: auto;
+           padding: 28px 24px; box-shadow: -4px 0 20px rgba(0,0,0,.12);
+           animation: slideIn .2s ease; }
+  @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+  .panel-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 20px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .panel-close { background: none; border: none; font-size: 1.3rem; cursor: pointer; color: #6b7280; }
+
+  /* ── Form ── */
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: .82rem; font-weight: 600;
+                      color: #374151; margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea {
+    width: 100%; padding: 8px 12px; border: 1px solid #d1d5db;
+    border-radius: 6px; font-size: .85rem; outline: none;
+  }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+    border-color: #667eea; box-shadow: 0 0 0 2px rgba(102,126,234,.15);
+  }
+  .form-group textarea { resize: vertical; min-height: 70px; }
+  .form-hint { font-size: .75rem; color: #9ca3af; margin-top: 3px; }
+  .form-row   { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .form-footer { display: flex; gap: 10px; margin-top: 20px; padding-top: 16px;
+                 border-top: 1px solid #f0f0f0; }
+
+  /* ── Detail modal ── */
+  .modal-overlay { display: none; position: fixed; inset: 0;
+                   background: rgba(0,0,0,.4); z-index: 300;
+                   align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; width: 700px; max-width: 95vw;
+           max-height: 85vh; overflow-y: auto; padding: 28px;
+           box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 16px;
+                 display: flex; align-items: center; justify-content: space-between; }
+  .modal-close { background: none; border: none; font-size: 1.4rem; cursor: pointer; color: #6b7280; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+  .detail-item { background: #f9fafb; border-radius: 8px; padding: 10px 14px; }
+  .detail-key  { font-size: .72rem; color: #9ca3af; text-transform: uppercase;
+                 letter-spacing: .4px; margin-bottom: 3px; }
+  .detail-val  { font-size: .9rem; font-weight: 600; color: #1a1a2e; word-break: break-all; }
+  .section-label { font-size: .8rem; font-weight: 700; text-transform: uppercase;
+                   letter-spacing: .5px; color: #6b7280; margin: 16px 0 8px; }
+
+  /* ── Alert ── */
+  .alert { padding: 10px 14px; border-radius: 8px; font-size: .85rem;
+           margin-bottom: 14px; display: none; }
+  .alert.show { display: block; }
+  .alert-success { background: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+  .alert-error   { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+  /* ── Loading spinner ── */
+  .spinner { display: inline-block; width: 16px; height: 16px;
+             border: 2px solid #e5e7eb; border-top-color: #667eea;
+             border-radius: 50%; animation: spin .6s linear infinite;
+             vertical-align: middle; margin-right: 6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Mono text ── */
+  .mono { font-family: 'Courier New', monospace; font-size: .8rem; color: #6b7280; }
+
+  .points-positive { color: #10b981; font-weight: 600; }
+  .points-negative { color: #ef4444; font-weight: 600; }
+  .points-neutral  { color: #667eea; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="header-left">
+    <span style="font-size:1.4rem">🎁</span>
+    <h1>Rewardly</h1>
+    <span class="badge-db">DATABASE ADMIN</span>
+  </div>
+  <div class="header-right">
+    <a href="index.html" class="back-link">← Back to Dashboard</a>
+    <div class="user-pill" id="userPill">...</div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">Overview</div>
+    <div class="nav-item active" onclick="showSection('overview', this)">
+      <span class="nav-icon">📊</span> Dashboard
+    </div>
+
+    <div class="sidebar-section">Tables</div>
+    <div class="nav-item" onclick="showSection('users', this)">
+      <span class="nav-icon">👤</span> Users
+      <span class="nav-count" id="navCountUsers">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('catalog', this)">
+      <span class="nav-icon">🎫</span> Catalog
+      <span class="nav-count" id="navCountCatalog">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('transactions', this)">
+      <span class="nav-icon">💳</span> Transactions
+      <span class="nav-count" id="navCountTxn">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('redemptions', this)">
+      <span class="nav-icon">🏷️</span> Redemptions
+      <span class="nav-count" id="navCountRed">0</span>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- ── Overview ── -->
+    <section id="sec-overview" class="section active">
+      <div class="page-title">Dashboard</div>
+      <div class="page-sub">Live snapshot of all database tables.</div>
+
+      <div class="stats-grid">
+        <div class="stat-card purple">
+          <div class="stat-label">Total Users</div>
+          <div class="stat-value" id="statUsers">—</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-label">Points Issued</div>
+          <div class="stat-value" id="statIssued">—</div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-label">Points Redeemed</div>
+          <div class="stat-value" id="statRedeemed">—</div>
+        </div>
+        <div class="stat-card blue">
+          <div class="stat-label">Redemptions</div>
+          <div class="stat-value" id="statRedemptions">—</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-label">Active Catalog</div>
+          <div class="stat-value" id="statCatalog">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Transactions</div>
+          <div class="stat-value" id="statTxns">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Recent Transactions</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadStats(); loadRecentTxns()">↺ Refresh</button>
+        </div>
+        <div class="card-body tbl-wrap">
+          <table id="recentTxnTable">
+            <thead><tr>
+              <th>ID</th><th>User</th><th>Type</th><th>Points</th><th>Description</th><th>Time</th>
+            </tr></thead>
+            <tbody id="recentTxnBody"><tr><td colspan="6" class="no-data">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Users ── -->
+    <section id="sec-users" class="section">
+      <div class="page-title">Users Table</div>
+      <div class="page-sub">All registered users with their point balances.</div>
+
+      <div id="usersAlert" class="alert"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">app_users</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="loadUsers()">↺ Refresh</button>
+            <button class="btn btn-primary btn-sm" onclick="openPanel('addUser')">+ Add User</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input id="userSearchInput" placeholder="🔍  Filter by ID or email…" style="width:260px"
+                 oninput="filterTable('usersBody', this.value, [1,2])">
+        </div>
+        <div class="card-body tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>DB ID</th><th>External ID</th><th>Email</th>
+              <th>Available Pts</th><th>Redeemed Pts</th><th>Total Pts</th>
+              <th>Created</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="usersBody"><tr><td colspan="8" class="no-data">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Catalog ── -->
+    <section id="sec-catalog" class="section">
+      <div class="page-title">Voucher Catalog</div>
+      <div class="page-sub">All vouchers — active and inactive.</div>
+
+      <div id="catalogAlert" class="alert"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">voucher_catalog</span>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="loadCatalog()">↺ Refresh</button>
+            <button class="btn btn-primary btn-sm" onclick="openPanel('addCatalog')">+ Add Voucher</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <input id="catalogSearchInput" placeholder="🔍  Filter by name or ID…" style="width:260px"
+                 oninput="filterTable('catalogBody', this.value, [1,2])">
+          <select id="catalogFilter" onchange="loadCatalog()">
+            <option value="all">All</option>
+            <option value="active">Active only</option>
+            <option value="inactive">Inactive only</option>
+          </select>
+        </div>
+        <div class="card-body tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>DB ID</th><th>Product ID</th><th>Name</th>
+              <th>Denomination</th><th>Currency</th><th>Category</th>
+              <th>Status</th><th>Actions</th>
+            </tr></thead>
+            <tbody id="catalogBody"><tr><td colspan="8" class="no-data">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Transactions ── -->
+    <section id="sec-transactions" class="section">
+      <div class="page-title">Point Transactions</div>
+      <div class="page-sub">Full ledger of all ISSUE / DEDUCT / REDEEM events.</div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">point_transactions</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadTransactions()">↺ Refresh</button>
+        </div>
+        <div class="toolbar">
+          <input id="txnUserFilter" placeholder="Filter by userId…" style="width:240px">
+          <button class="btn btn-primary btn-sm" onclick="loadTransactions()">Apply</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('txnUserFilter').value=''; loadTransactions()">Clear</button>
+          <select id="txnTypeFilter" onchange="filterTxnType()">
+            <option value="">All types</option>
+            <option value="ISSUE">ISSUE</option>
+            <option value="DEDUCT">DEDUCT</option>
+            <option value="REDEEM">REDEEM</option>
+          </select>
+        </div>
+        <div class="card-body tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>User ID</th><th>Type</th><th>Points</th>
+              <th>Description</th><th>Reference ID</th><th>Created At</th>
+            </tr></thead>
+            <tbody id="txnBody"><tr><td colspan="7" class="no-data">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Redemptions ── -->
+    <section id="sec-redemptions" class="section">
+      <div class="page-title">Redemptions</div>
+      <div class="page-sub">All voucher redemption records.</div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">redemptions</span>
+          <button class="btn btn-ghost btn-sm" onclick="loadRedemptions()">↺ Refresh</button>
+        </div>
+        <div class="toolbar">
+          <input id="redUserFilter" placeholder="Filter by userId…" style="width:240px">
+          <button class="btn btn-primary btn-sm" onclick="loadRedemptions()">Apply</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('redUserFilter').value=''; loadRedemptions()">Clear</button>
+        </div>
+        <div class="card-body tbl-wrap">
+          <table>
+            <thead><tr>
+              <th>ID</th><th>User ID</th><th>Product</th><th>Voucher Code</th>
+              <th>Points Used</th><th>Status</th><th>Email</th><th>Created At</th>
+            </tr></thead>
+            <tbody id="redBody"><tr><td colspan="8" class="no-data">Click Refresh to load</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ── Add User Panel ── -->
+<div class="panel-overlay" id="panelAddUser" onclick="closePanel('addUser')">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="panel-title">
+      Add User
+      <button class="panel-close" onclick="closePanel('addUser')">×</button>
+    </div>
+    <div id="addUserAlert" class="alert"></div>
+    <div class="form-group">
+      <label>External ID *</label>
+      <input id="newUserId" placeholder="e.g. alice@example.com or EMP-1234">
+      <div class="form-hint">This is the userId callers use in API requests.</div>
+    </div>
+    <div class="form-group">
+      <label>Email</label>
+      <input id="newUserEmail" type="email" placeholder="alice@example.com">
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-primary" onclick="submitAddUser()">Create User</button>
+      <button class="btn btn-ghost" onclick="closePanel('addUser')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Add Catalog Panel ── -->
+<div class="panel-overlay" id="panelAddCatalog" onclick="closePanel('addCatalog')">
+  <div class="panel" onclick="event.stopPropagation()">
+    <div class="panel-title">
+      Add Voucher
+      <button class="panel-close" onclick="closePanel('addCatalog')">×</button>
+    </div>
+    <div id="addCatalogAlert" class="alert"></div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Product ID *</label>
+        <input id="newProdId" placeholder="e.g. AMZN-200">
+      </div>
+      <div class="form-group">
+        <label>Category</label>
+        <input id="newProdCat" placeholder="Shopping, Food…">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Product Name *</label>
+      <input id="newProdName" placeholder="e.g. Amazon Gift Card">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Denomination *</label>
+        <input id="newProdDenom" type="number" min="1" placeholder="200">
+      </div>
+      <div class="form-group">
+        <label>Currency *</label>
+        <select id="newProdCurrency">
+          <option>INR</option><option>USD</option><option>EUR</option><option>GBP</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="newProdDesc" placeholder="Short description…"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Image URL</label>
+      <input id="newProdImg" placeholder="https://…">
+    </div>
+    <div class="form-footer">
+      <button class="btn btn-primary" onclick="submitAddCatalog()">Add Voucher</button>
+      <button class="btn btn-ghost" onclick="closePanel('addCatalog')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── User Detail Modal ── -->
+<div class="modal-overlay" id="modalUserDetail" onclick="closeModal()">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">
+      <span id="modalUserTitle">User Detail</span>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="modalUserBody"></div>
+  </div>
+</div>
+
+<script>
+const API       = 'http://localhost:8080/api';
+const ADMIN_API = `${API}/admin`;
+const REWARD_API= `${API}/rewards`;
+const AUTH_API  = `${API}/auth`;
+
+// ── Auth helpers ────────────────────────────────────────────────────────────
+const token = () => localStorage.getItem('jwt_token');
+const headers = () => ({ 'Content-Type': 'application/json', 'Authorization': `Bearer ${token()}` });
+
+async function checkAuth() {
+  if (!token()) { location.href = 'login.html'; return; }
+  try {
+    const r = await fetch(`${AUTH_API}/validate`, { headers: headers() });
+    if (!r.ok) { location.href = 'login.html'; return; }
+    const u = localStorage.getItem('username') || 'admin';
+    document.getElementById('userPill').textContent = `👤 ${u}`;
+  } catch { location.href = 'login.html'; }
+}
+
+function logout() {
+  localStorage.removeItem('jwt_token');
+  localStorage.removeItem('username');
+  location.href = 'login.html';
+}
+
+// ── Navigation ──────────────────────────────────────────────────────────────
+function showSection(name, navEl) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById(`sec-${name}`).classList.add('active');
+  navEl.classList.add('active');
+
+  const loaders = {
+    overview: () => { loadStats(); loadRecentTxns(); },
+    users: loadUsers,
+    catalog: loadCatalog,
+    transactions: loadTransactions,
+    redemptions: loadRedemptions,
+  };
+  if (loaders[name]) loaders[name]();
+}
+
+// ── API fetch helper ────────────────────────────────────────────────────────
+async function apiFetch(url, opts = {}) {
+  const r = await fetch(url, { headers: headers(), ...opts });
+  const json = await r.json();
+  if (!json.success) throw new Error(json.message || 'Request failed');
+  return json.data;
+}
+
+// ── Stats / Overview ────────────────────────────────────────────────────────
+async function loadStats() {
+  try {
+    const s = await apiFetch(`${ADMIN_API}/stats`);
+    document.getElementById('statUsers').textContent      = s.totalUsers;
+    document.getElementById('statIssued').textContent     = s.totalPointsIssued.toLocaleString();
+    document.getElementById('statRedeemed').textContent   = s.totalPointsRedeemed.toLocaleString();
+    document.getElementById('statRedemptions').textContent= s.totalRedemptions;
+    document.getElementById('statCatalog').textContent    = s.activeCatalogItems;
+    document.getElementById('statTxns').textContent       = s.totalTransactions;
+
+    document.getElementById('navCountUsers').textContent  = s.totalUsers;
+    document.getElementById('navCountCatalog').textContent= s.activeCatalogItems;
+    document.getElementById('navCountTxn').textContent    = s.totalTransactions;
+    document.getElementById('navCountRed').textContent    = s.totalRedemptions;
+  } catch(e) { console.error('Stats error', e); }
+}
+
+async function loadRecentTxns() {
+  try {
+    const txns = await apiFetch(`${ADMIN_API}/transactions`);
+    const recent = txns.slice(0, 10);
+    const tbody = document.getElementById('recentTxnBody');
+    tbody.innerHTML = recent.length === 0
+      ? '<tr><td colspan="6" class="no-data">No transactions yet.</td></tr>'
+      : recent.map(t => `
+        <tr>
+          <td class="mono">${t.id}</td>
+          <td style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.userId}">${t.userId}</td>
+          <td>${typeBadge(t.type)}</td>
+          <td class="${t.type==='ISSUE'?'points-positive':t.type==='DEDUCT'?'points-negative':'points-neutral'}">
+            ${t.type==='ISSUE'?'+':'−'}${t.points}
+          </td>
+          <td>${t.description || '—'}</td>
+          <td class="mono">${fmtTime(t.createdAt)}</td>
+        </tr>`).join('');
+  } catch(e) { console.error('Recent txn error', e); }
+}
+
+// ── Users ────────────────────────────────────────────────────────────────────
+async function loadUsers() {
+  const tbody = document.getElementById('usersBody');
+  tbody.innerHTML = '<tr><td colspan="8" class="no-data"><span class="spinner"></span>Loading…</td></tr>';
+  try {
+    const users = await apiFetch(`${ADMIN_API}/users`);
+    document.getElementById('navCountUsers').textContent = users.length;
+    tbody.innerHTML = users.length === 0
+      ? '<tr><td colspan="8" class="no-data">No users yet. Add one!</td></tr>'
+      : users.map(u => `
+        <tr>
+          <td class="mono">${u.id}</td>
+          <td><strong>${u.externalId}</strong></td>
+          <td>${u.email || '—'}</td>
+          <td class="points-positive">${u.availablePoints.toLocaleString()}</td>
+          <td class="points-negative">${u.redeemedPoints.toLocaleString()}</td>
+          <td class="points-neutral">${u.totalPoints.toLocaleString()}</td>
+          <td class="mono">${fmtTime(u.createdAt)}</td>
+          <td><button class="btn-icon" onclick="loadUserDetail('${u.externalId}')" title="View details">🔍</button></td>
+        </tr>`).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="8" class="no-data" style="color:#ef4444">Error: ${e.message}</td></tr>`;
+  }
+}
+
+async function loadUserDetail(externalId) {
+  document.getElementById('modalUserTitle').textContent = `User: ${externalId}`;
+  document.getElementById('modalUserBody').innerHTML = '<span class="spinner"></span> Loading…';
+  document.getElementById('modalUserDetail').classList.add('open');
+  try {
+    const d = await apiFetch(`${ADMIN_API}/users/${encodeURIComponent(externalId)}`);
+    const u = d.user;
+    document.getElementById('modalUserBody').innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-key">External ID</div><div class="detail-val">${u.externalId}</div></div>
+        <div class="detail-item"><div class="detail-key">Email</div><div class="detail-val">${u.email || '—'}</div></div>
+        <div class="detail-item"><div class="detail-key">Available Points</div><div class="detail-val" style="color:#10b981">${u.availablePoints.toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Redeemed Points</div><div class="detail-val" style="color:#ef4444">${u.redeemedPoints.toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Total Points</div><div class="detail-val">${u.totalPoints.toLocaleString()}</div></div>
+        <div class="detail-item"><div class="detail-key">Created At</div><div class="detail-val mono" style="font-size:.78rem">${fmtTime(u.createdAt)}</div></div>
+      </div>
+
+      <div class="section-label">💳 Transactions (${d.transactions.length})</div>
+      ${d.transactions.length === 0 ? '<p style="color:#9ca3af;font-size:.85rem;margin-bottom:12px">No transactions.</p>' :
+        `<div class="tbl-wrap" style="border:1px solid #f0f0f0;border-radius:8px;margin-bottom:16px">
+          <table>
+            <thead><tr><th>Type</th><th>Points</th><th>Description</th><th>Reference</th><th>Time</th></tr></thead>
+            <tbody>${d.transactions.map(t => `
+              <tr>
+                <td>${typeBadge(t.type)}</td>
+                <td class="${t.type==='ISSUE'?'points-positive':t.type==='DEDUCT'?'points-negative':'points-neutral'}">
+                  ${t.type==='ISSUE'?'+':'−'}${t.points}
+                </td>
+                <td>${t.description||'—'}</td>
+                <td class="mono" style="font-size:.75rem">${t.referenceId||'—'}</td>
+                <td class="mono" style="font-size:.75rem">${fmtTime(t.createdAt)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`
+      }
+
+      <div class="section-label">🏷️ Redemptions (${d.redemptions.length})</div>
+      ${d.redemptions.length === 0 ? '<p style="color:#9ca3af;font-size:.85rem">No redemptions.</p>' :
+        `<div class="tbl-wrap" style="border:1px solid #f0f0f0;border-radius:8px">
+          <table>
+            <thead><tr><th>Voucher Code</th><th>Product</th><th>Points</th><th>Status</th><th>Time</th></tr></thead>
+            <tbody>${d.redemptions.map(r => `
+              <tr>
+                <td class="mono" style="font-weight:700;color:#667eea">${r.voucherCode}</td>
+                <td>${r.productName||'—'}</td>
+                <td class="points-neutral">−${r.pointsUsed}</td>
+                <td>${statusBadge(r.status)}</td>
+                <td class="mono" style="font-size:.75rem">${fmtTime(r.createdAt)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>`
+      }`;
+  } catch(e) {
+    document.getElementById('modalUserBody').innerHTML = `<p style="color:#ef4444">Error: ${e.message}</p>`;
+  }
+}
+
+function closeModal() { document.getElementById('modalUserDetail').classList.remove('open'); }
+
+// ── Catalog ──────────────────────────────────────────────────────────────────
+async function loadCatalog() {
+  const tbody = document.getElementById('catalogBody');
+  tbody.innerHTML = '<tr><td colspan="8" class="no-data"><span class="spinner"></span>Loading…</td></tr>';
+  const filterVal = document.getElementById('catalogFilter').value;
+  try {
+    const items = await apiFetch(`${ADMIN_API}/catalog`);
+    const filtered = filterVal === 'active'   ? items.filter(i => i.active)
+                   : filterVal === 'inactive' ? items.filter(i => !i.active)
+                   : items;
+    document.getElementById('navCountCatalog').textContent = items.filter(i=>i.active).length;
+    tbody.innerHTML = filtered.length === 0
+      ? '<tr><td colspan="8" class="no-data">No catalog items.</td></tr>'
+      : filtered.map(i => `
+        <tr>
+          <td class="mono">${i.id}</td>
+          <td><strong class="mono" style="color:#667eea">${i.productId}</strong></td>
+          <td>${i.productName}</td>
+          <td><strong>${i.denomination}</strong></td>
+          <td>${i.currency}</td>
+          <td><span style="background:#f3f4f6;padding:2px 8px;border-radius:8px;font-size:.78rem">${i.category||'—'}</span></td>
+          <td>${i.active
+            ? '<span class="badge badge-active">Active</span>'
+            : '<span class="badge badge-inactive">Inactive</span>'}
+          </td>
+          <td>
+            <button class="btn-icon" title="${i.active?'Deactivate':'Activate'}"
+              onclick="toggleCatalog('${i.productId}', this)">
+              ${i.active ? '🔴' : '🟢'}
+            </button>
+          </td>
+        </tr>`).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="8" class="no-data" style="color:#ef4444">Error: ${e.message}</td></tr>`;
+  }
+}
+
+async function toggleCatalog(productId, btn) {
+  btn.disabled = true; btn.textContent = '…';
+  try {
+    await apiFetch(`${ADMIN_API}/catalog/${encodeURIComponent(productId)}/toggle`, { method: 'PUT' });
+    loadCatalog();
+    showAlert('catalogAlert', 'success', `${productId} status toggled.`);
+  } catch(e) {
+    showAlert('catalogAlert', 'error', e.message);
+    btn.disabled = false;
+  }
+}
+
+// ── Transactions ─────────────────────────────────────────────────────────────
+let allTxns = [];
+
+async function loadTransactions() {
+  const tbody = document.getElementById('txnBody');
+  tbody.innerHTML = '<tr><td colspan="7" class="no-data"><span class="spinner"></span>Loading…</td></tr>';
+  const userId = document.getElementById('txnUserFilter').value.trim();
+  const url = userId ? `${ADMIN_API}/transactions?userId=${encodeURIComponent(userId)}` : `${ADMIN_API}/transactions`;
+  try {
+    allTxns = await apiFetch(url);
+    document.getElementById('navCountTxn').textContent = allTxns.length;
+    renderTxns(allTxns);
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="7" class="no-data" style="color:#ef4444">Error: ${e.message}</td></tr>`;
+  }
+}
+
+function filterTxnType() {
+  const type = document.getElementById('txnTypeFilter').value;
+  renderTxns(type ? allTxns.filter(t => t.type === type) : allTxns);
+}
+
+function renderTxns(txns) {
+  const tbody = document.getElementById('txnBody');
+  tbody.innerHTML = txns.length === 0
+    ? '<tr><td colspan="7" class="no-data">No transactions found.</td></tr>'
+    : txns.map(t => `
+      <tr>
+        <td class="mono">${t.id}</td>
+        <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${t.userId}">${t.userId}</td>
+        <td>${typeBadge(t.type)}</td>
+        <td class="${t.type==='ISSUE'?'points-positive':t.type==='DEDUCT'?'points-negative':'points-neutral'}">
+          ${t.type==='ISSUE'?'+':'−'}${t.points}
+        </td>
+        <td>${t.description||'—'}</td>
+        <td class="mono" style="font-size:.78rem;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.referenceId||'—'}</td>
+        <td class="mono" style="font-size:.78rem">${fmtTime(t.createdAt)}</td>
+      </tr>`).join('');
+}
+
+// ── Redemptions ───────────────────────────────────────────────────────────────
+async function loadRedemptions() {
+  const tbody = document.getElementById('redBody');
+  tbody.innerHTML = '<tr><td colspan="8" class="no-data"><span class="spinner"></span>Loading…</td></tr>';
+  const userId = document.getElementById('redUserFilter').value.trim();
+  const url = userId ? `${ADMIN_API}/redemptions?userId=${encodeURIComponent(userId)}` : `${ADMIN_API}/redemptions`;
+  try {
+    const reds = await apiFetch(url);
+    document.getElementById('navCountRed').textContent = reds.length;
+    tbody.innerHTML = reds.length === 0
+      ? '<tr><td colspan="8" class="no-data">No redemptions found.</td></tr>'
+      : reds.map(r => `
+        <tr>
+          <td class="mono">${r.id}</td>
+          <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.userId}">${r.userId}</td>
+          <td>${r.productName||r.productId}</td>
+          <td><strong class="mono" style="color:#667eea">${r.voucherCode||'—'}</strong></td>
+          <td class="points-neutral">−${r.pointsUsed}</td>
+          <td>${statusBadge(r.status)}</td>
+          <td style="font-size:.82rem">${r.email||'—'}</td>
+          <td class="mono" style="font-size:.78rem">${fmtTime(r.createdAt)}</td>
+        </tr>`).join('');
+  } catch(e) {
+    tbody.innerHTML = `<tr><td colspan="8" class="no-data" style="color:#ef4444">Error: ${e.message}</td></tr>`;
+  }
+}
+
+// ── Add User ──────────────────────────────────────────────────────────────────
+async function submitAddUser() {
+  const externalId = document.getElementById('newUserId').value.trim();
+  const email      = document.getElementById('newUserEmail').value.trim();
+  if (!externalId) { showAlert('addUserAlert', 'error', 'External ID is required.'); return; }
+  try {
+    await apiFetch(`${ADMIN_API}/users`, {
+      method: 'POST',
+      body: JSON.stringify({ externalId, email: email || null })
+    });
+    showAlert('addUserAlert', 'success', `User "${externalId}" created!`);
+    document.getElementById('newUserId').value = '';
+    document.getElementById('newUserEmail').value = '';
+    setTimeout(() => { closePanel('addUser'); loadUsers(); loadStats(); }, 1000);
+  } catch(e) { showAlert('addUserAlert', 'error', e.message); }
+}
+
+// ── Add Catalog ───────────────────────────────────────────────────────────────
+async function submitAddCatalog() {
+  const body = {
+    productId:   document.getElementById('newProdId').value.trim(),
+    productName: document.getElementById('newProdName').value.trim(),
+    denomination:parseInt(document.getElementById('newProdDenom').value) || 0,
+    currency:    document.getElementById('newProdCurrency').value,
+    category:    document.getElementById('newProdCat').value.trim() || null,
+    description: document.getElementById('newProdDesc').value.trim() || null,
+    imageUrl:    document.getElementById('newProdImg').value.trim() || null,
+  };
+  if (!body.productId || !body.productName || body.denomination < 1) {
+    showAlert('addCatalogAlert', 'error', 'Product ID, Name and Denomination are required.');
+    return;
+  }
+  try {
+    await apiFetch(`${ADMIN_API}/catalog`, { method: 'POST', body: JSON.stringify(body) });
+    showAlert('addCatalogAlert', 'success', `"${body.productName}" added to catalog!`);
+    ['newProdId','newProdName','newProdDenom','newProdCat','newProdDesc','newProdImg'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    setTimeout(() => { closePanel('addCatalog'); loadCatalog(); loadStats(); }, 1000);
+  } catch(e) { showAlert('addCatalogAlert', 'error', e.message); }
+}
+
+// ── Panel helpers ─────────────────────────────────────────────────────────────
+function openPanel(name)  { document.getElementById(`panel${cap(name)}`).classList.add('open'); }
+function closePanel(name) { document.getElementById(`panel${cap(name)}`).classList.remove('open'); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+// ── Table filter ──────────────────────────────────────────────────────────────
+function filterTable(tbodyId, query, cols) {
+  const q = query.toLowerCase();
+  document.querySelectorAll(`#${tbodyId} tr`).forEach(row => {
+    const text = cols.map(c => (row.cells[c]?.textContent || '')).join(' ').toLowerCase();
+    row.style.display = text.includes(q) ? '' : 'none';
+  });
+}
+
+// ── Alert helper ──────────────────────────────────────────────────────────────
+function showAlert(id, type, msg) {
+  const el = document.getElementById(id);
+  el.textContent = msg;
+  el.className = `alert alert-${type} show`;
+  setTimeout(() => { el.className = 'alert'; }, 4000);
+}
+
+// ── Badge / format helpers ────────────────────────────────────────────────────
+function typeBadge(type) {
+  const map = { ISSUE: 'badge-issue', DEDUCT: 'badge-deduct', REDEEM: 'badge-redeem' };
+  return `<span class="badge ${map[type]||''}">${type}</span>`;
+}
+function statusBadge(status) {
+  const map = { COMPLETED: 'badge-completed', PENDING: 'badge-pending', FAILED: 'badge-failed' };
+  return `<span class="badge ${map[status]||''}">${status}</span>`;
+}
+function fmtTime(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return `${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}`;
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load', async () => {
+  await checkAuth();
+  loadStats();
+  loadRecentTxns();
+});
+</script>
+</body>
+</html>
